@@ -14,11 +14,12 @@ function toast(text){$('toast').textContent=text;$('toast').hidden=false;clearTi
 function dialog(id){if(!$(id).open)$(id).showModal();}
 function closeDialogs(){document.querySelectorAll('dialog[open]').forEach(d=>d.close());}
 
+const onAndroid=()=>document.documentElement.classList.contains('android-app');
 async function api(path,body){
   let response;
   try{response=await fetch(`/api/${path}`,{method:body===undefined?'GET':'POST',headers:{'X-Geoask-Token':token,...(body===undefined?{}:{'Content-Type':'application/json'})},body:body===undefined?undefined:JSON.stringify(body)});}
-  catch{throw new Error('无法连接本地服务，请重新启动 geoask。');}
-  let data;try{data=await response.json();}catch{throw new Error('本地服务响应无效，请刷新页面。');}
+  catch{throw new Error(onAndroid()?'应用暂时无法完成操作，请重试。':'无法连接本地服务，请重新启动 geoask。');}
+  let data;try{data=await response.json();}catch{throw new Error(onAndroid()?'应用响应无效，请重试。':'本地服务响应无效，请刷新页面。');}
   if(!response.ok)throw new Error(data.error||'操作失败，请稍后重试。');
   return data;
 }
@@ -50,8 +51,8 @@ async function action(name,payload={},success){
 }
 function applyConfig(config){
   state.config=config;
-  $('service-badge').textContent=config.desktop?'桌面应用已就绪':'本地服务已连接';
-  shutdown.textContent=config.desktop?'退出应用':'结束本地服务';
+  $('service-badge').textContent=config.platform==='android'?'Android 应用已就绪':config.desktop?'桌面应用已就绪':'本地服务已连接';
+  shutdown.textContent=config.desktop||config.platform==='android'?'退出应用':'结束本地服务';
   const ready=config.has_llm_key&&(!config.online||config.has_amap_key);
   $('settings-dot').hidden=ready;
   $('map-source').textContent=config.online?'高德地图':'区域数据';
@@ -70,7 +71,8 @@ function acceptState(data){
 }
 function updateOrigin(){
   $('origin-title').textContent=state.originName;
-  $('origin-coordinates').textContent=`${state.center[0].toFixed(6)}, ${state.center[1].toFixed(6)}`;
+  const coords=`${state.center[0].toFixed(6)}, ${state.center[1].toFixed(6)}`;
+  $('origin-coordinates').textContent=onAndroid()&&state.originName==='自定义起点'?'尚未定位。请点「当前位置」，或长按地图。':coords;
 }
 async function setOrigin(point,name='地图选定起点'){
   if(state.busy){toast('请等待当前操作完成后设置起点。');return;}
@@ -279,12 +281,18 @@ const shutdown=el('button','shutdown-button','结束本地服务');shutdown.type
 $('settings-form').append(shutdown);
 shutdown.addEventListener('click',async()=>{
   if(state.busy)return;
-  try{await api('shutdown',{});closeDialogs();busy(true);$('service-badge').textContent='本地服务已结束';status('服务已结束，可以关闭此页面。');toast('本地服务已结束。重新运行启动程序即可继续使用。');}
+  try{await api('shutdown',{});closeDialogs();busy(true);
+    if(onAndroid()){$('service-badge').textContent='应用已退出';status('应用已退出。');toast('应用已退出。');}
+    else{$('service-badge').textContent='本地服务已结束';status('服务已结束，可以关闭此页面。');toast('本地服务已结束。重新运行启动程序即可继续使用。');}
+  }
   catch(error){toast(error.message);}
 });
 function settingsFormRefresh(){for(const id of ['llm-key','amap-key','amap-code']){$(id).value='';$(id).placeholder='请输入新的密钥';}$('remember').checked=false;$('llm-key-status').textContent='尚未配置';$('amap-key-status').textContent='尚未配置';}
 $('export').addEventListener('click',async()=>{
   try{
+    if(state.config.platform==='android'){
+      await api('export-csv',{result_id:state.result.id});status('请选择行程 CSV 的保存位置。');return;
+    }
     const response=await fetch(`/api/export?result_id=${encodeURIComponent(state.result.id)}`,{headers:{'X-Geoask-Token':token}});
     if(!response.ok)throw new Error((await response.json()).error);
     const url=URL.createObjectURL(await response.blob()),a=el('a');a.href=url;a.download='geoask-行程.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);status('行程已导出为 CSV。');
@@ -301,7 +309,7 @@ async function start(){
     if(snapshot.busy){await poll(snapshot.job);}else if(snapshot.state)acceptState(snapshot.state);
     if(state.result){state.center=[...state.result.center];updateOrigin();fitMap();}
     status(config.has_llm_key&&config.has_amap_key?'等待查询':'请先配置语言模型和地图接口。');
-  }catch(error){status(error.message,true);toast(error.message);$('service-badge').textContent='本地服务未连接';}
+  }catch(error){status(error.message,true);toast(error.message);$('service-badge').textContent=onAndroid()?'应用未能就绪':'本地服务未连接';}
   finally{busy(false);}
 }
 start();

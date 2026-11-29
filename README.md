@@ -42,6 +42,10 @@ geoask 是一款自然语言地点查询与行程规划工具。通过 DeepSeek 
 
 ## 开始使用
 
+### Android 版
+
+安装 `geoask-0.2.2-android.apk`（Android 8.0+），在手机上配置语言模型与高德 Web 服务密钥即可独立运行。支持当前位置、多站选点、路线规划和 CSV 导出。详见 [Android 安装与构建说明](docs/android.md)。
+
 ### Windows 桌面版
 
 在 [GitHub Releases](https://github.com/linyinan11111-dotcom/geoask/releases/latest) 下载 Windows x64 压缩包，完整解压后打开 `geoask.exe`，无需安装 Python。
@@ -62,7 +66,7 @@ Windows 也可以在安装依赖后双击 `启动界面.cmd`，安装项目后�
 ### 第一次查询
 
 1. 打开“接口设置”，填写 **DeepSeek API Key** 和 **高德 Web 服务 Key**，点击“保存设置”。可勾选保存到本机，下次自动读取。
-2. 设置起点：获取设备位置、手动输入经纬度，或在地图上右键选点。设备定位目前支持 Windows。
+2. 设置起点：获取设备位置、手动输入经纬度，或在地图上右键选点（Android 长按）。设备定位支持 Windows 和 Android。
 3. 输入一句需求，例如“我想先喝咖啡，然后去健身”，开始查询。
 4. 查看并确认各站地点，选择出行方式，点击“规划路线”。
 

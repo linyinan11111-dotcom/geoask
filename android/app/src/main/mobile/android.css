@@ -1,0 +1,104 @@
+:root { color-scheme: only light; }
+html.android-app {
+  overscroll-behavior: none;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%;
+  touch-action: manipulation;
+}
+.android-app input,
+.android-app textarea,
+.android-app select { font-size: 16px; }
+.android-app .shortcut { display: none; }
+.android-app .map {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+.android-app .map.origin-pulse { box-shadow: inset 0 0 0 4px #2f6fbe; }
+.android-app .icon-button,
+.android-app .map-controls .icon-button,
+.android-app .settings-button,
+.android-app .text-button,
+.android-app .link-button,
+.android-app .shutdown-button,
+.android-app .mode-picker button,
+.android-app .query-submit,
+.android-app .origin-card,
+.android-app .stop-place,
+.android-app .review-trip,
+.android-app .primary,
+.android-app .secondary,
+.android-app .candidate-tab,
+.android-app .candidate,
+.android-app .candidate-footer > button,
+.android-app .origin-quick .primary,
+.android-app .origin-advanced > summary {
+  min-height: 48px;
+}
+.android-app .icon-button,
+.android-app .map-controls .icon-button { width: 48px; height: 48px; }
+.android-app .remember-option,
+.android-app .preview-option,
+.android-app .parking-options > label {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.android-app input[type=checkbox] { width: 22px; height: 22px; }
+.android-app .marker-layer > button { min-width: 44px; min-height: 44px; }
+.android-app .toast { bottom: max(24px, env(safe-area-inset-bottom)); left: 16px; right: 16px; }
+.android-app .origin-quick { display: grid; gap: 8px; margin: 0 0 14px; }
+.android-app .origin-hold { margin: 0; color: #5d7190; font-size: 13px; }
+.android-app .origin-advanced { margin-top: 8px; }
+.android-app .origin-advanced > summary { display: flex; align-items: center; cursor: pointer; color: #3c679f; }
+.android-app .origin-advanced .field-grid { margin-top: 12px; }
+/* Phone, including a tall Galaxy-class portrait: query stays on top and the map fills what remains. */
+@media (max-width: 1000px) {
+  html.android-app,
+  .android-app body { height: 100dvh; overflow: hidden; }
+  .android-app body { display: flex; flex-direction: column; min-height: 0; }
+  .android-app .topbar {
+    position: relative; inset: auto; flex: none; height: 48px; margin: 6px 8px 0; padding: 0 8px; gap: 8px;
+  }
+  .android-app .brand { font-size: 22px; height: 44px; }
+  .android-app .brand-mark { width: 28px; height: 30px; }
+  .android-app .workspace {
+    position: relative; display: flex; flex-direction: column; flex: 1; min-height: 0; height: auto;
+    gap: 8px; padding: 8px; overflow: hidden;
+  }
+  .android-app .sidebar {
+    position: relative; inset: auto; width: auto; flex: 0 1 auto; max-height: 48%; min-height: 0;
+    display: flex; flex-direction: column; overflow: hidden; border: 0; background: none; pointer-events: auto;
+  }
+  .android-app .sidebar-scroll {
+    display: block; flex: 1; min-height: 0; overflow: auto; padding: 0; margin: 0; pointer-events: auto;
+  }
+  .android-app #query-form { padding: 12px 12px 8px; }
+  .android-app .planner-heading { margin-bottom: 8px; }
+  .android-app .query-bottom { display: none; }
+  .android-app .query-box textarea { min-height: 56px; max-height: 72px; padding-top: 8px; line-height: 1.45; }
+  .android-app .suggestions { flex-wrap: nowrap; overflow-x: auto; margin: 8px 0; gap: 6px; }
+  .android-app .suggestions button { min-height: 40px; flex: none; }
+  .android-app .form-row { margin: 8px 0; }
+  .android-app .preview-option { margin: 6px 0 0; }
+  .android-app .itinerary { padding: 10px 12px 6px; }
+  .android-app .itinerary:has(.empty-trip) { display: none; }
+  .android-app .sidebar-status { min-height: 32px; padding: 6px 10px; }
+  .android-app .map-panel {
+    position: relative; inset: auto; flex: 1 1 auto; min-height: 0; height: auto; max-height: none;
+    border-radius: 18px; overflow: hidden;
+  }
+  .android-app .map-top { top: 10px; left: 10px; right: 10px; }
+  .android-app .map-controls { top: 58px; right: 10px; }
+  .android-app .map-legend { top: 58px; left: 10px; }
+  .android-app .map-footer > span:first-child { margin-left: 0; }
+  .android-app .route-card { left: 10px; right: 10px; width: auto; bottom: 28px; max-height: 46%; }
+  .android-app .modal { max-height: min(86dvh, 100%); }
+  .android-app .service-badge { display: none; }
+}
+@media (max-width: 1000px) and (orientation: landscape) {
+  .android-app .workspace { flex-direction: row; }
+  .android-app .sidebar { max-height: none; width: min(340px, 46vw); height: 100%; }
+  .android-app .map-panel { height: 100%; }
+}

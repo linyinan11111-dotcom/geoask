@@ -1,0 +1,66 @@
+plugins { id 'com.android.application' }
+
+android {
+    namespace 'com.geoask.app'
+    compileSdk 35
+    testBuildType 'release'
+
+    defaultConfig {
+        applicationId 'com.geoask.app'
+        minSdk 26
+        targetSdk 35
+        versionCode 20201
+        versionName '0.2.2'
+        testInstrumentationRunner 'com.geoask.app.SmokeInstrumentation'
+    }
+    signingConfigs {
+        release {
+            def signingFile = System.getenv('GEOASK_ANDROID_KEYSTORE')
+            if (signingFile) {
+                storeFile file(signingFile)
+                storePassword System.getenv('GEOASK_ANDROID_STORE_PASSWORD')
+                keyAlias 'geoask'
+                keyPassword System.getenv('GEOASK_ANDROID_KEY_PASSWORD')
+            }
+        }
+    }
+    buildTypes {
+        release {
+            if (System.getenv('GEOASK_ANDROID_KEYSTORE')) signingConfig signingConfigs.release
+            minifyEnabled false
+        }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    sourceSets.main.assets.srcDirs = [layout.buildDirectory.dir('generated/assets')]
+    testOptions.unitTests.returnDefaultValues = true
+}
+
+// The desktop and Android clients ship the exact same frontend and Lens license.
+tasks.register('syncWebAssets', Sync) {
+    from('../../web') { into 'web' }
+    from('src/main/mobile') { into 'web' }
+    from('src/main/prompt')
+    from('../../LICENSE')
+    into layout.buildDirectory.dir('generated/assets')
+    doLast {
+        def index = layout.buildDirectory.file('generated/assets/web/index.html').get().asFile
+        def html = index.getText('UTF-8')
+        if (!html.contains('viewport-fit=cover')) {
+            html = html.replace('width=device-width, initial-scale=1',
+                'width=device-width, initial-scale=1, viewport-fit=cover')
+        }
+        index.setText(html
+            .replace('content="__GEOASK_TOKEN__"', 'content="android-native"')
+            .replace('<script type="module" src="/app.js"></script>',
+                '<link rel="stylesheet" href="/android.css"><script src="/android.js"></script><script type="module" src="/app.js"></script>'), 'UTF-8')
+    }
+}
+tasks.named('preBuild').configure { dependsOn 'syncWebAssets' }
+
+dependencies {
+    testImplementation 'junit:junit:4.13.2'
+    testImplementation 'org.json:json:20240303'
+}
