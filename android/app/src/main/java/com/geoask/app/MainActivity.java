@@ -14,6 +14,8 @@ import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.CancellationSignal;
+import android.os.VibrationEffect;
+import android.os.Vibrator;
 import android.os.Handler;
 import android.os.Looper;
 import android.view.View;
@@ -199,8 +201,7 @@ public final class MainActivity extends Activity {
         if (!"https".equals(u.getScheme())) return empty(403);
         if (!"appassets.androidplatform.net".equals(u.getHost())) {
             // Only map tile images may use the WebView network stack.
-            if ("webrd01.is.autonavi.com".equals(u.getHost()) && "/appmaptile".equals(u.getPath()) && "GET".equals(request.getMethod()))
-                return null;
+            if (amapTile(u) && "GET".equals(request.getMethod())) return null;
             return empty(403);
         }
         String path = u.getPath();
@@ -212,14 +213,25 @@ public final class MainActivity extends Activity {
             Map<String, String> headers = new HashMap<>();
             headers.put("Cache-Control", "no-store");
             headers.put("X-Content-Type-Options", "nosniff");
-            headers.put("Content-Security-Policy", "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://webrd01.is.autonavi.com; connect-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'; frame-src 'none'; object-src 'none'");
+            headers.put("Content-Security-Policy", "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://webrd01.is.autonavi.com https://webrd02.is.autonavi.com https://webrd03.is.autonavi.com https://webrd04.is.autonavi.com; connect-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'; frame-src 'none'; object-src 'none'");
             return new WebResourceResponse(mime, "UTF-8", 200, "OK", headers, getAssets().open("web" + path));
         } catch (Exception e) { return empty(404); }
+    }
+    private static boolean amapTile(Uri uri) {
+        String host = uri.getHost();
+        return host != null && host.matches("webrd0[1-4]\\.is\\.autonavi\\.com") && "/appmaptile".equals(uri.getPath());
     }
     private static WebResourceResponse empty(int status) {
         return new WebResourceResponse("text/plain", "UTF-8", status, "Blocked", java.util.Collections.emptyMap(), new ByteArrayInputStream(new byte[0]));
     }
     final class Bridge {
+        @JavascriptInterface public void pulse() {
+            if (destroyed || !trustedPage) return;
+            Vibrator vibrator = (Vibrator) getSystemService(VIBRATOR_SERVICE);
+            if (vibrator == null || !vibrator.hasVibrator()) return;
+            try { vibrator.vibrate(VibrationEffect.createOneShot(20, VibrationEffect.DEFAULT_AMPLITUDE)); }
+            catch (SecurityException ignored) {}
+        }
         @JavascriptInterface public void request(String id, String path, String raw) {
             if (destroyed || !trustedPage || id == null || !id.matches("[0-9]{1,10}")) return;
             try {
@@ -305,7 +317,7 @@ public final class MainActivity extends Activity {
             .putExtra(Intent.EXTRA_TITLE, "geoask-行程.csv")
             .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
         try { startActivityForResult(intent, REQUEST_EXPORT); }
-        catch (Exception e) { pendingCsv = null; Toast.makeText(this, "手机上没有可用的文件保存应用。", Toast.LENGTH_LONG).show(); }
+        catch (Exception e) { pendingCsv = null; reportExport("手机上没有可用的文件保存应用。"); }
     }
     @Override protected void onSaveInstanceState(Bundle out) {
         super.onSaveInstanceState(out);
@@ -316,10 +328,13 @@ public final class MainActivity extends Activity {
         if (request != REQUEST_EXPORT) return;
         String csv = pendingCsv;
         pendingCsv = null;
-        if (result != RESULT_OK || data == null || data.getData() == null || csv == null) return;
+        if (result != RESULT_OK || data == null || data.getData() == null || csv == null) {
+            reportExport("已取消导出。");
+            return;
+        }
         Uri uri = data.getData();
         if (!"content".equals(uri.getScheme())) {
-            Toast.makeText(this, "请选择系统文件选择器中的保存位置。", Toast.LENGTH_LONG).show();
+            reportExport("导出失败，请改用系统文件选择器。");
             return;
         }
         worker.execute(() -> {
@@ -329,8 +344,14 @@ public final class MainActivity extends Activity {
                 stream.write(csv.getBytes(StandardCharsets.UTF_8));
                 text = "行程 CSV 已保存。";
             } catch (Exception e) { text = "导出失败，请检查保存位置或重试。"; }
-            String message = text;
-            main.post(() -> { if (!destroyed) Toast.makeText(this, message, Toast.LENGTH_LONG).show(); });
+            reportExport(text);
+        });
+    }
+    private void reportExport(String message) {
+        main.post(() -> {
+            if (destroyed) return;
+            Toast.makeText(this, message, Toast.LENGTH_LONG).show();
+            if (web != null && trustedPage) web.evaluateJavascript("window.__geoaskExport&&window.__geoaskExport(" + JSONObject.quote(message) + ")", null);
         });
     }
     private boolean hasLocationPermission() {
@@ -442,7 +463,7 @@ public final class MainActivity extends Activity {
         backPending = true;
         web.evaluateJavascript("(()=>{const d=document.querySelector('dialog[open]');if(d){d.close();return true;}return false;})()", closed -> {
             backPending = false;
-            if (!"true".equals(closed) && !destroyed) finish();
+            if (!"true".equals(closed) && !destroyed) moveTaskToBack(true);
         });
     }
     @SuppressLint("MissingSuperCall")

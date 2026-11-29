@@ -47,10 +47,13 @@ tasks.register('syncWebAssets', Sync) {
     into layout.buildDirectory.dir('generated/assets')
     doLast {
         def index = layout.buildDirectory.file('generated/assets/web/index.html').get().asFile
-        index.setText(index.getText('UTF-8')
-            .replace('content="__GEOASK_TOKEN__"', 'content="android-native"')
-            .replace('width=device-width, initial-scale=1',
+        def html = index.getText('UTF-8')
+        if (!html.contains('viewport-fit=cover')) {
+            html = html.replace('width=device-width, initial-scale=1',
                 'width=device-width, initial-scale=1, viewport-fit=cover')
+        }
+        index.setText(html
+            .replace('content="__GEOASK_TOKEN__"', 'content="android-native"')
             .replace('<script type="module" src="/app.js"></script>',
                 '<link rel="stylesheet" href="/android.css"><script src="/android.js"></script><script type="module" src="/app.js"></script>'), 'UTF-8')
     }

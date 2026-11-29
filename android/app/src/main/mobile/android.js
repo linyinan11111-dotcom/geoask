@@ -1,6 +1,7 @@
 /* The native bridge is available only to this packaged, isolated document. */
 (() => {
   'use strict';
+  document.documentElement.classList.add('android-app');
   const pending = new Map();
   let serial = 0;
   window.__geoaskReply = (id, response) => {
@@ -10,6 +11,16 @@
     entry.resolve(new Response(JSON.stringify(response.body), {
       status: response.status, headers: {'Content-Type': 'application/json'}
     }));
+  };
+  window.__geoaskExport = message => {
+    const status = document.querySelector('#status-text');
+    if (status) status.textContent = message;
+    const toast = document.querySelector('#toast');
+    if (!toast) return;
+    toast.textContent = message;
+    toast.hidden = false;
+    clearTimeout(toast._geoaskTimer);
+    toast._geoaskTimer = setTimeout(() => { toast.hidden = true; }, 4000);
   };
   const originalFetch = window.fetch.bind(window);
   window.fetch = (input, options = {}) => {
@@ -27,14 +38,40 @@
     if (node) node.textContent = text;
   };
   addEventListener('DOMContentLoaded', () => {
-    document.documentElement.classList.add('android-app');
-    setText('.map-footer > span:first-child', '长按地图设置起点 · 双击放大');
-    setText('#origin-dialog .modal-description', '输入 WGS84 经纬度，也可以长按地图选择起点。');
+    setText('.map-footer > span:first-child', '长按地图设置起点 · 双指缩放');
     const map = document.querySelector('#map');
-    if (map) map.setAttribute('aria-label', '交互地图，拖动移动，长按设置起点，双击缩放');
+    if (map) map.setAttribute('aria-label', '交互地图，拖动移动，长按设置起点，双指缩放');
     const url = document.querySelector('#llm-url');
     if (url) url.placeholder = 'https://api.deepseek.com';
     setText('#llm-key-status', '密钥仅在手机本机使用');
+    const form = document.querySelector('#origin-form');
+    const grid = form?.querySelector('.field-grid');
+    const submit = form?.querySelector('button[type="submit"]');
+    if (form && grid && submit) {
+      setText('#origin-dialog .modal-description', '先用当前位置，或长按地图选点。经纬度是可选项。');
+      const quick = document.createElement('div');
+      quick.className = 'origin-quick';
+      const here = document.createElement('button');
+      here.type = 'button';
+      here.className = 'primary full-width';
+      here.textContent = '使用当前位置';
+      here.addEventListener('click', () => {
+        document.querySelector('#origin-dialog')?.close();
+        document.querySelector('#locate')?.click();
+      });
+      const hold = document.createElement('p');
+      hold.className = 'origin-hold';
+      hold.textContent = '也可以长按地图设置起点。';
+      const details = document.createElement('details');
+      details.className = 'origin-advanced';
+      const summary = document.createElement('summary');
+      summary.textContent = '手动输入经纬度';
+      details.append(summary, grid, submit);
+      quick.append(here, hold);
+      const description = form.querySelector('.modal-description');
+      description?.insertAdjacentElement('afterend', quick);
+      form.append(details);
+    }
     // Some phone keyboards do not shrink the WebView. Bring the focused field back into view.
     document.addEventListener('focusin', event => {
       const field = event.target;

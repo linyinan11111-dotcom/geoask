@@ -17,9 +17,21 @@ def test_android_frontend_hooks_stay_off_the_desktop_path():
     assert "config.platform==='android'" in app
     assert "export-csv" in app
     assert "/api/export?result_id=" in app
+    assert '无法连接本地服务，请重新启动 geoask。' in app
+    assert '应用暂时无法完成操作，请重试。' in app
+    assert '应用已退出。' in app
     mobile = (ROOT / 'android/app/src/main/mobile/android.js').read_text(encoding='utf-8')
     assert 'GeoaskNative' in mobile
     assert '长按地图设置起点' in mobile
+    assert '使用当前位置' in mobile
+    assert '__geoaskExport' in mobile
+    activity = (ROOT / 'android/app/src/main/java/com/geoask/app/MainActivity.java').read_text(encoding='utf-8')
+    assert 'moveTaskToBack(true)' in activity
+    assert 'webrd0[1-4]' in activity
+    assert 'https://webrd04.is.autonavi.com' in activity
+    page = (ROOT / 'web/index.html').read_text(encoding='utf-8')
+    assert 'viewport-fit=cover' in page
+    assert 'pinch' in (ROOT / 'web/map.js').read_text(encoding='utf-8')
 
 
 def test_android_release_metadata_excludes_secrets():
