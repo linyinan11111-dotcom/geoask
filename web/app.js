@@ -50,8 +50,8 @@ async function action(name,payload={},success){
 }
 function applyConfig(config){
   state.config=config;
-  $('service-badge').textContent=config.desktop?'桌面应用已就绪':'本地服务已连接';
-  shutdown.textContent=config.desktop?'退出应用':'结束本地服务';
+  $('service-badge').textContent=config.platform==='android'?'Android 应用已就绪':config.desktop?'桌面应用已就绪':'本地服务已连接';
+  shutdown.textContent=config.desktop||config.platform==='android'?'退出应用':'结束本地服务';
   const ready=config.has_llm_key&&(!config.online||config.has_amap_key);
   $('settings-dot').hidden=ready;
   $('map-source').textContent=config.online?'高德地图':'区域数据';
@@ -285,6 +285,9 @@ shutdown.addEventListener('click',async()=>{
 function settingsFormRefresh(){for(const id of ['llm-key','amap-key','amap-code']){$(id).value='';$(id).placeholder='请输入新的密钥';}$('remember').checked=false;$('llm-key-status').textContent='尚未配置';$('amap-key-status').textContent='尚未配置';}
 $('export').addEventListener('click',async()=>{
   try{
+    if(state.config.platform==='android'){
+      await api('export-csv',{result_id:state.result.id});status('请选择行程 CSV 的保存位置。');return;
+    }
     const response=await fetch(`/api/export?result_id=${encodeURIComponent(state.result.id)}`,{headers:{'X-Geoask-Token':token}});
     if(!response.ok)throw new Error((await response.json()).error);
     const url=URL.createObjectURL(await response.blob()),a=el('a');a.href=url;a.download='geoask-行程.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);status('行程已导出为 CSV。');

@@ -54,16 +54,40 @@ export class TripMap {
     element.addEventListener('pointerdown', e => {
       if (e.button !== 0 || e.target.closest('button')) return;
       this.fitRequest=null;
-      this.drag = {start:[e.clientX,e.clientY], center:project(this.mapPoint(this.center),this.zoom)};
-      element.setPointerCapture(e.pointerId); element.classList.add('dragging');
+      const press = {id:e.pointerId, start:[e.clientX,e.clientY], center:project(this.mapPoint(this.center),this.zoom), type:e.pointerType||'mouse', moved:false, held:false};
+      this.press = press;
+      clearTimeout(this.longTimer);
+      // A finger hold sets the origin. A mouse still uses the right-click menu below.
+      if (press.type === 'touch' || press.type === 'pen') {
+        this.longTimer = setTimeout(() => {
+          if (this.press !== press || press.moved) return;
+          press.held = true;
+          this.recentLongPress = true;
+          clearTimeout(this.longClear);
+          this.longClear = setTimeout(() => { this.recentLongPress = false; }, 800);
+          const rect = element.getBoundingClientRect();
+          this.onOrigin(this.location([press.start[0]-rect.left, press.start[1]-rect.top]));
+        }, 550);
+      }
+      try { element.setPointerCapture(e.pointerId); } catch { /* capture is optional */ }
     });
     element.addEventListener('pointermove', e => {
-      if (!this.drag) return;
-      const dx = e.clientX-this.drag.start[0], dy = e.clientY-this.drag.start[1];
-      const p = unproject([this.drag.center[0]-dx,this.drag.center[1]-dy], this.zoom);
+      const press = this.press;
+      if (!press || e.pointerId !== press.id) return;
+      const dx = e.clientX-press.start[0], dy = e.clientY-press.start[1];
+      if (!press.moved && dx*dx+dy*dy < 64) return;
+      press.moved = true;
+      clearTimeout(this.longTimer);
+      if (press.held) return;
+      this.drag = press;
+      element.classList.add('dragging');
+      const p = unproject([press.center[0]-dx, press.center[1]-dy], this.zoom);
       this.center = this.fromMap(p); this.schedule();
     });
-    const stop = () => {this.drag=null;element.classList.remove('dragging');};
+    const stop = e => {
+      if (this.press && (!e || e.pointerId === this.press.id)) { clearTimeout(this.longTimer); this.press = null; }
+      this.drag = null; element.classList.remove('dragging');
+    };
     element.addEventListener('pointerup',stop); element.addEventListener('pointercancel',stop);
     element.addEventListener('wheel', e => {
       e.preventDefault();
@@ -73,7 +97,11 @@ export class TripMap {
       this.changeZoom(e.deltaY<0?1:-1,[e.clientX-rect.left,e.clientY-rect.top]);
     },{passive:false});
     element.addEventListener('contextmenu',e => {
-      e.preventDefault(); const rect=element.getBoundingClientRect();
+      e.preventDefault();
+      const fromTouch = e.pointerType === 'touch' || e.pointerType === 'pen'
+        || this.press?.type === 'touch' || this.press?.type === 'pen' || this.recentLongPress;
+      if (fromTouch) return;
+      const rect=element.getBoundingClientRect();
       this.onOrigin(this.location([e.clientX-rect.left,e.clientY-rect.top]));
     });
     element.addEventListener('dblclick', e => {

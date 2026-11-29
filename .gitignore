@@ -1,5 +1,9 @@
 .venv/
 .cache/
+.gradle/
+local.properties
+*.jks
+*.keystore
 .downloads/
 __pycache__/
 .pytest_cache/

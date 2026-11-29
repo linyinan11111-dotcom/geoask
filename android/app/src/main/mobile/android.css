@@ -1,0 +1,60 @@
+:root { color-scheme: only light; }
+html.android-app {
+  overscroll-behavior: none;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%;
+  touch-action: manipulation;
+}
+.android-app body { min-height: 100%; }
+.android-app input,
+.android-app textarea,
+.android-app select { font-size: 16px; }
+.android-app .shortcut { display: none; }
+.android-app .map {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+.android-app .icon-button,
+.android-app .map-controls .icon-button,
+.android-app .settings-button,
+.android-app .text-button,
+.android-app .link-button,
+.android-app .shutdown-button,
+.android-app .mode-picker button,
+.android-app .query-submit,
+.android-app .origin-card,
+.android-app .stop-place,
+.android-app .review-trip,
+.android-app .suggestions button,
+.android-app .primary,
+.android-app .secondary,
+.android-app .candidate-tab,
+.android-app .candidate,
+.android-app .candidate-footer > button {
+  min-height: 48px;
+}
+.android-app .icon-button,
+.android-app .map-controls .icon-button { width: 48px; height: 48px; }
+.android-app .remember-option,
+.android-app .preview-option,
+.android-app .parking-options > label {
+  min-height: 48px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.android-app input[type=checkbox] { width: 22px; height: 22px; }
+.android-app .marker-layer > button { min-width: 44px; min-height: 44px; }
+.android-app .toast { bottom: max(24px, env(safe-area-inset-bottom)); left: 16px; right: 16px; }
+@media (max-width: 1000px) {
+  .android-app .service-badge { display: none; }
+  .android-app .workspace { display: flex; flex-direction: column; height: auto; min-height: 0; }
+  .android-app .sidebar { border-right: 0; }
+  .android-app .sidebar-scroll { overflow: visible; }
+  .android-app .map-panel { height: 72dvh; min-height: 420px; flex: none; }
+  .android-app .route-card { left: 16px; right: 16px; width: auto; }
+  .android-app .modal { max-height: min(86dvh, 100%); }
+  .android-app .workspace { padding-bottom: 12px; }
+  .android-app .candidate-action { min-height: 48px; display: grid; place-items: center; }
+}
